@@ -271,6 +271,11 @@ public final class Ev {
 
     /** Iap2HandleNoti.sendEventToNotiHandler, first: 0x78 is RouteGuidanceUpdate, its parcel the parameters the stock parser knows */
     public static void noti(int what, int arg1, int arg2, Object obj) {
+        // Observe the request or retry limit before the service queues it, even with preconditioning off.
+        if (what == 15 || what == 53) {
+            AppProvider.posted(what);
+            return;
+        }
         Precondition p = precondition;
         if (p == null || what != 0x78 || !(obj instanceof Parcel)) return;
         try {
