@@ -11,7 +11,7 @@ detailed-desc="EV Routing:
 - Charging stops on the route
 - Battery warmed for fast charging (Google Maps needs Turn-by-Turn)
 On once installed; EPP can turn it off. Reads the car's own data."
-changelog="Works without Wireless CarPlay and Improved Android Auto"
+changelog="No Wireless CarPlay needed; stops updates when the link fails"
 os=any
 models=any
 depends=usb-handler@>=1.17.3,!enhanced.projection@<=3.99
@@ -26,7 +26,7 @@ postuninstall=scripts/postun.sh
 ;   edit: Iap2SvcManager.onCreate (boot), Iap2Service.onBind / onStartCommand (they run after onCreate) and
 ;   onDestroy, Iap2InitInformationMsg.writeToParcel / updateEaNativeScenario (they run after checkSupportsFeatures),
 ;   Iap2Service$2.Iap2SvcStartRouteGuidanceUpdate (the count before it is written, and the two items per component) and
-;   Iap2SvcStopRouteGuidanceUpdate, Iap2HandleNoti.sendEventToNotiHandler (the RouteGuidanceUpdate).
+;   Iap2SvcStopRouteGuidanceUpdate, Iap2HandleNoti.sendEventToNotiHandler (vehicle status requests, link failure and route guidance).
 ; - libiap2session: a cave that calls libcarplayev.so's packet builder and 0x4300 handler once it sets them (stock until then), and the vehicle status group.
 ;   Automatic battery preconditioning (setting ev_precondition, default on, read once with ev_routing; it has no switch in the
 ;   EPP app yet): the StartRouteGuidanceUpdate the app sends carries void parameters 4 and 5 (Ev.rgCount / rgParams), so a
