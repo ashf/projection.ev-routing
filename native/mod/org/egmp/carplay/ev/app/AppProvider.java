@@ -8,7 +8,7 @@ import epp.ev.Ev;
 import epp.ev.Mod;
 /** Runs in Iap2ServerApp, where the OEM listener classes resolve. */
 public final class AppProvider {
-    private static AppProvider instance;
+    private static volatile AppProvider instance;
     private final Mod mod;
     private final Mod app;
     private final Object service;
@@ -83,11 +83,13 @@ public final class AppProvider {
                         VehicleSource.Snapshot snapshot=source.poll();
                         Object lock=Mod.get(app.classLoader,"iap2.service.native_lock",null);
                         synchronized(lock){
+                            // Clear stale bridge slots here, never take the native lock from a link callback.
+                            if(subscription.takeReset(token))NativeBridge.reset();
                             if(!subscription.current(token) || !mod.enabled())return;
                             long handle=((Number)Mod.get(app.classLoader,"iap2.service.native_handle",null)).longValue();
                             int rc=NativeBridge.send(handle,snapshot.values,snapshot.charging,snapshot.consumption);
                             if(snapshot.note!=null)mod.log("CarPlayEV "+snapshot.note);
-                            mod.log("CarPlayEV native_send="+rc+" soc_e3="+snapshot.values[3]+" range_km="+snapshot.values[4]+" current_wh="+snapshot.values[2]+" min_wh="+snapshot.values[0]+" max_wh="+snapshot.values[1]+" full_range_km="+(snapshot.values[8]==1?String.valueOf(snapshot.values[6]):"omitted")+" auxiliary_w="+snapshot.auxiliaryW+" auxiliary_source="+snapshot.auxiliarySource+" warning="+snapshot.values[5]+" live="+snapshot.values[7]+" charging_model=12582922 consumption_model=12582921");
+                            mod.log("CarPlayEV native_send="+rc+" soc_e3="+snapshot.values[3]+" range_km="+snapshot.values[4]+" current_wh="+snapshot.values[2]+" min_wh="+snapshot.values[0]+" max_wh="+snapshot.values[1]+" full_range_km="+(snapshot.values[8]==1?String.valueOf(snapshot.values[6]):"omitted")+" auxiliary_w="+snapshot.auxiliaryW+" auxiliary_source="+snapshot.auxiliarySource+" warning="+snapshot.values[5]+" live="+snapshot.values[7]+" charging_model=12582922 consumption_model=12582921 delivery=unconfirmed");
                         }
                     } catch(Throwable error){mod.error("CarPlayEV send (will retry while subscribed)",error);}
                     Thread.sleep(5000);
@@ -105,5 +107,11 @@ public final class AppProvider {
         if(closed)return;closed=true;Ev.rgStop("closing");subscription.close();if(worker!=null)worker.interrupt();release();
         try{Object lock=Mod.get(app.classLoader,"iap2.service.native_lock",null);synchronized(lock){NativeBridge.shutdown();}}catch(Throwable error){mod.error("native shutdown",error);}
         if(binder!=null)try{binder.Iap2SvcStopMain(listener);}catch(Throwable error){mod.error("listener unregister",error);}
+    }
+    // The listener's later copy of event 53 has no session ID and may arrive after a reconnect.
+    public static void posted(int what){
+        AppProvider p=instance;
+        if(p!=null && p.subscription.posted(what))
+            p.mod.log("CarPlayEV iAP2 LimitMaxResend (53): battery updates stopped until a new request");
     }
 }
