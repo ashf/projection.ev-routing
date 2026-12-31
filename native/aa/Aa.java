@@ -8,6 +8,7 @@ import com.google.android.projection.protocol.SensorSource;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 
 import org.egmp.carplay.ev.app.VehicleSource;
@@ -73,9 +74,15 @@ public final class Aa {
         return c.engine == Car.ELECTRIC;
     }
 
-    /** a Snapshot's values as the fuel sensor: percent, range in meters, low battery */
-    static void sendLevel(SensorSource source, int[] v) {
-        source.reportFuelData((v[3] + 500) / 1000, v[4] * 1000, v[5] == 1);
+    /**
+     * a Snapshot's values as the fuel sensor: percent, range in meters, low battery. By the native call: through the head unit's
+     * reportFuelData the phone got the sensor with none of the three (EV6, Android Auto 18.2).
+     */
+    static void sendLevel(SensorSource source, int[] v) throws Exception {
+        Method m = SensorSource.class.getDeclaredMethod("nativeReportFuelData",
+                boolean.class, int.class, boolean.class, int.class, boolean.class, boolean.class);
+        m.setAccessible(true);
+        m.invoke(source, true, (v[3] + 500) / 1000, true, v[4] * 1000, true, v[5] == 1);
     }
 
     /** the car's fuel types (its engine type); the head unit's own answer if the car didn't say */
@@ -268,9 +275,10 @@ public final class Aa {
             return ended;
         }
 
+        /** frame null: only the battery level, for an app that began listening since the last one */
         synchronized boolean send(byte[] frame, Car car, int[] values) {
             if (ended) return false;
-            source.reportDiagnosticsData(frame);
+            if (frame != null) source.reportDiagnosticsData(frame);
             try {
                 if (level(car)) sendLevel(source, values);
             } catch (Throwable t) { // Google Maps' model goes on without it
@@ -318,8 +326,9 @@ public final class Aa {
                         if (s.values[7] == 1) {
                             byte[] f = AaModel.frame(s, v.roadWhPerM);
                             long now = System.nanoTime() / 1000000;
-                            if (!Arrays.equals(f, last) || now - at >= REPEAT_MS) {
-                                if (!send(f, car, s.values)) return;
+                            boolean due = !Arrays.equals(f, last) || now - at >= REPEAT_MS;
+                            if (!send(due ? f : null, car, s.values)) return;
+                            if (due) {
                                 last = f;
                                 at = now;
                                 m.log("Android Auto: energy model sent, " + f.length + " B, soc_e3=" + s.values[3] + " current_wh="

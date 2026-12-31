@@ -73,8 +73,9 @@ Google doesn't publish the format: the numbers come from aa-proxy-rs's `ev.proto
 ### Battery level for other Android Auto apps
 
 Only Google Maps reads the energy model, so an EV also offers the standard fuel sensor (type 6). Other phone apps read it as
-the Car App Library's `EnergyLevel` once the driver allows it. `Aa` sends it with each energy model, through the stock
-`SensorSource.reportFuelData`:
+the Car App Library's `EnergyLevel` once the driver allows it. `Aa` sends it every 5 s, changed or not, so an app opened
+mid-drive doesn't wait for the next energy model (up to 60 s). It calls `SensorSource.nativeReportFuelData` itself: through the
+stock `reportFuelData` the phone got the sensor with no values in it. The values:
 
 - battery percent
 - range in meters
