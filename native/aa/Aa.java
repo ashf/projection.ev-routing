@@ -75,14 +75,14 @@ public final class Aa {
     }
 
     /**
-     * a Snapshot's values as the fuel sensor: percent, range in meters, low battery. By the native call: through the head unit's
+     * a Snapshot's values as the fuel sensor: percent, range in km (EnergyLevel gives apps meters), low battery. By the native call: through the head unit's
      * reportFuelData the phone got the sensor with none of the three (EV6, Android Auto 18.2).
      */
     static void sendLevel(SensorSource source, int[] v) throws Exception {
         Method m = SensorSource.class.getDeclaredMethod("nativeReportFuelData",
                 boolean.class, int.class, boolean.class, int.class, boolean.class, boolean.class);
         m.setAccessible(true);
-        m.invoke(source, true, (v[3] + 500) / 1000, true, v[4] * 1000, true, v[5] == 1);
+        m.invoke(source, true, (v[3] + 500) / 1000, true, v[4], true, v[5] == 1);
     }
 
     /** the car's fuel types (its engine type); the head unit's own answer if the car didn't say */

@@ -78,7 +78,7 @@ mid-drive doesn't wait for the next energy model (up to 60 s). It calls `SensorS
 stock `reportFuelData` the phone got the sensor with no values in it. The values:
 
 - battery percent
-- range in meters
+- range in km (the phone turns it into the meters `EnergyLevel` gives)
 - the low-battery flag, the same one CarPlay gets
 
 A plug-in hybrid doesn't offer it, because its fuel level is its tank's. The sensor needs no library patch of its own, but it

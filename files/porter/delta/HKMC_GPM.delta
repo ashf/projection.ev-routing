@@ -935,7 +935,7 @@ N Lepp/ev/Aa$Watcher; epp/ev/Aa$Watcher.smali 290
     return-void
 .end method
 
-N Lepp/ev/Aa; epp/ev/Aa.smali 907
+N Lepp/ev/Aa; epp/ev/Aa.smali 905
 .class public final Lepp/ev/Aa;
 .super Ljava/lang/Object;
 .source "Aa.java"
@@ -1500,8 +1500,6 @@ N Lepp/ev/Aa; epp/ev/Aa.smali 907
 
     aget v2, p1, v9
 
-    mul-int/lit16 v2, v2, 0x3e8
-
     invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
     move-result-object v2
@@ -1512,11 +1510,11 @@ N Lepp/ev/Aa; epp/ev/Aa.smali 907
 
     aget p1, p1, v10
 
-    if-ne p1, v5, :cond_53
+    if-ne p1, v5, :cond_51
 
     const/4 v4, 0x1
 
-    :cond_53
+    :cond_51
     invoke-static {v4}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
 
     move-result-object p1
